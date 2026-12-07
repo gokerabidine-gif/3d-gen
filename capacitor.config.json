@@ -1,0 +1,8 @@
+{
+  "appId": "com.ara3dgen.play",
+  "appName": "Ara Play",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
