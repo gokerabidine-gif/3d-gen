@@ -52,23 +52,8 @@ jobs:
       - name: Build original Ara Play web app
         run: npm run build
 
-      - name: Launch Ara Play directly in the Android app
-        run: |
-          cat > dist/index.html <<'EOF'
-          <!doctype html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-            <meta http-equiv="refresh" content="0;url=play/">
-            <title>Ara Play</title>
-          </head>
-          <body>
-            <p>Opening Ara Play…</p>
-            <script>location.replace('./play/');</script>
-          </body>
-          </html>
-          EOF
+      - name: Set Ara Play as the Android start page
+        run: cp dist/play/index.html dist/index.html
 
       - name: Generate Android wrapper
         run: npx cap add android
