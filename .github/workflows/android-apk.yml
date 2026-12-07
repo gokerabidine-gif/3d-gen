@@ -1,0 +1,91 @@
+name: Build Ara Play Android APK
+
+on:
+  push:
+    branches: [android-apk]
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "src/**"
+      - "play/**"
+      - "public/**"
+      - "app/**"
+      - "studio/**"
+      - "scripts/**"
+      - "vite.config.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Add temporary Capacitor Android tooling
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Prepare original Ara assets
+        run: npm run setup-assets
+
+      - name: Build original Ara Play web app
+        run: npm run build
+
+      - name: Launch Ara Play directly in the Android app
+        run: |
+          cat > dist/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <meta http-equiv="refresh" content="0;url=play/">
+            <title>Ara Play</title>
+          </head>
+          <body>
+            <p>Opening Ara Play…</p>
+            <script>location.replace('./play/');</script>
+          </body>
+          </html>
+          EOF
+
+      - name: Generate Android wrapper
+        run: npx cap add android
+
+      - name: Sync local game files into Android
+        run: npx cap sync android
+
+      - name: Build installable debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-play-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
